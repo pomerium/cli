@@ -171,7 +171,7 @@ func (cache *MemoryCache) StoreJWT(key string, rawJWT string) error {
 }
 
 func checkExpiry(rawJWT string) error {
-	tok, err := jose.ParseSigned(rawJWT, SignatureAlgorithms)
+	tok, err := jose.ParseSignedCompact(rawJWT, SignatureAlgorithms)
 	if err != nil {
 		return ErrInvalid
 	}

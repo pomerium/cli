@@ -96,7 +96,7 @@ var kubernetesExecCredentialCmd = &cobra.Command{
 }
 
 func parseToken(rawjwt string) (*ExecCredential, error) {
-	tok, err := jose.ParseSigned(rawjwt, jwt.SignatureAlgorithms)
+	tok, err := jose.ParseSignedCompact(rawjwt, jwt.SignatureAlgorithms)
 	if err != nil {
 		return nil, err
 	}
