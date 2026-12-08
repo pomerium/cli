@@ -13,9 +13,9 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/google/uuid v1.6.0
 	github.com/martinlindhe/base36 v1.1.1
-	github.com/pomerium/pomerium v0.34.1-0.20261208225326-aad6bfb407c6
-	github.com/pomerium/pomerium/pkg/grpc/config v0.34.1-0.20261208225326-aad6bfb407c6
-	github.com/pomerium/pomerium/pkg/grpc/databroker v0.34.1-0.20261208225326-aad6bfb407c6
+	github.com/pomerium/pomerium v0.34.1-0.20261208231115-e044a8f272a3
+	github.com/pomerium/pomerium/pkg/grpc/config v0.34.1-0.20261208231115-e044a8f272a3
+	github.com/pomerium/pomerium/pkg/grpc/databroker v0.34.1-0.20261208231115-e044a8f272a3
 	github.com/quic-go/quic-go v0.66.0
 	github.com/rs/zerolog v1.35.1
 	github.com/skratchdot/open-golang v0.0.0-20200116055534-eef842397966
