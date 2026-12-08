@@ -37,7 +37,7 @@ builds:
         goarch: arm
 
     ldflags:
-      - "-s -w {{ .Env.VERSION_FLAGS }}"
+      - -s -w
 
 archives:
   - name_template: "{{ .ProjectName }}-{{ .Os }}-{{ .Arch }}{{ if .Arm }}v{{ .Arm }}{{ end }}"

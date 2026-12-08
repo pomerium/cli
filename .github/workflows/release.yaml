@@ -10,41 +10,18 @@ on:
       - published
 
 jobs:
-  metadata:
-    runs-on: ubuntu-latest
-    outputs:
-      versionFlags: ${{ steps.flags.outputs.versionFlags }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set build version metadata flags
-        id: flags
-        env:
-          VERSION: ${{ github.event.release.tag_name }}
-        run: |
-          ldflags=(
-            "-X github.com/pomerium/cli/version.Version=$VERSION"
-            "-X github.com/pomerium/cli/version.GitCommit=$(git rev-parse --short HEAD)"
-            "-X github.com/pomerium/cli/version.BuildMeta=$(date +%s)"
-            "-X github.com/pomerium/cli/version.ProjectName=pomerium-cli"
-            "-X github.com/pomerium/cli/version.ProjectURL=https://www.pomerium.com"
-          )
-          echo "versionFlags=${ldflags[*]}" >> "$GITHUB_OUTPUT"
-
   build-windows:
     permissions:
       contents: write
     runs-on: windows-latest
-    needs: metadata
     outputs:
       checksums: ${{ steps.build.outputs.checksums }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # full history and tags so the build can derive its version via git describe
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Go
@@ -56,15 +33,13 @@ jobs:
       - name: Build and archive
         id: build
         shell: bash
-        env:
-          VERSION_FLAGS: ${{ needs.metadata.outputs.versionFlags }}
         run: |
           echo 'checksums<<EOF' >> "$GITHUB_OUTPUT"
           # keep targets in sync with build-native in test.yaml
           for arch in amd64 arm64; do
             mkdir -p "bin/$arch"
             GOARCH=$arch CGO_ENABLED=1 go build -o "bin/$arch" \
-              -ldflags="-s -w $VERSION_FLAGS" \
+              -ldflags="-s -w" \
               ./cmd/pomerium-cli
             zipfile="pomerium-cli-windows-$arch.zip"
             powershell "Compress-Archive -Path bin\\$arch\\\* -DestinationPath $zipfile"
@@ -84,7 +59,6 @@ jobs:
     permissions:
       contents: write
     runs-on: macos-15
-    needs: metadata
     environment: apple-signing
     timeout-minutes: 90
     outputs:
@@ -98,6 +72,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # full history and tags so the build can derive its version via git describe
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Go
@@ -107,14 +83,12 @@ jobs:
           cache: false
 
       - name: Build macOS binaries
-        env:
-          VERSION_FLAGS: ${{ needs.metadata.outputs.versionFlags }}
         run: |
           # keep targets in sync with build-native in test.yaml
           for arch in amd64 arm64; do
             mkdir -p "bin/$arch"
             GOARCH=$arch CGO_ENABLED=1 go build -o "bin/$arch" \
-              -ldflags="-s -w $VERSION_FLAGS" \
+              -ldflags="-s -w" \
               ./cmd/pomerium-cli
           done
           mkdir -p bin/universal
@@ -212,7 +186,6 @@ jobs:
       issues: read
       pull-requests: read
     runs-on: ubuntu-latest
-    needs: metadata
     env:
       DOCKER_CLI_EXPERIMENTAL: "enabled"
     outputs:
@@ -249,7 +222,6 @@ jobs:
           args: release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          VERSION_FLAGS: ${{ needs.metadata.outputs.versionFlags }}
 
       - name: Compute checksums
         id: checksums
