@@ -5,13 +5,6 @@ PKG := github.com/pomerium/cli
 BUILDDIR := ${PREFIX}/dist
 BINDIR := ${PREFIX}/bin
 
-GITCOMMIT := $(shell git rev-parse --short HEAD)
-BUILDMETA:=
-GITUNTRACKEDCHANGES := $(shell git status --porcelain --untracked-files=no)
-ifneq ($(GITUNTRACKEDCHANGES),)
-	BUILDMETA := dirty
-endif
-
 # Keep cgo disabled on Linux, to avoid the cgo version of the Go standard
 # library 'net' package. On macOS and Windows we need cgo for the system cert
 # store integrations, but as of Go 1.20 the 'net' package does not use cgo on
@@ -21,14 +14,9 @@ ifeq ($(shell uname),Linux)
 	export CGO_ENABLED=0
 endif
 
-CTIMEVAR=-X $(PKG)/version.GitCommit=$(GITCOMMIT) \
-	-X $(PKG)/version.BuildMeta=$(BUILDMETA) \
-	-X $(PKG)/version.ProjectName=$(NAME) \
-	-X $(PKG)/version.ProjectURL=$(PKG)
-
 GO ?= "go"
 GOTAGS = -tags embed_pomerium
-GO_LDFLAGS=-ldflags "-s -w $(CTIMEVAR)"
+GO_LDFLAGS=-ldflags "-s -w"
 
 .PHONY: all
 all: clean lint test build
@@ -68,7 +56,7 @@ build: ## Build everything.
 
 .PHONY: snapshot
 snapshot: ## Create release snapshot
-	VERSION_FLAGS="$(CTIMEVAR)" goreleaser release --snapshot --clean
+	goreleaser release --snapshot --clean
 
 
 .PHONY: help

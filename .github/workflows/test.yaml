@@ -43,8 +43,6 @@ jobs:
         with:
           version: v2.8.2
           args: build --snapshot --clean
-        env:
-          VERSION_FLAGS: ""
 
   build-native:
     # darwin/windows release targets, built the same way as release.yaml
