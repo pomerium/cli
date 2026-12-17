@@ -48,7 +48,7 @@ update-docker() {
 	_go_tag="$(get-docker-tag-with-version golang "$(get-tool-version golang)-bookworm")"
 
 	find . -type f -name "Dockerfile*" | while read _file; do
-		replace-in-file '^FROM golang:(.*) AS (.*)$' 'FROM golang:'"$_go_tag"' AS \2' "$_file"
+		replace-in-file '^FROM (--platform=[^ ]+ )?golang:(.*) AS (.*)$' 'FROM \1golang:'"$_go_tag"' AS \3' "$_file"
 	done
 
 	popd
