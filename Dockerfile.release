@@ -1,4 +1,18 @@
+# Release image, built from source by the release workflow. The binary is
+# cross-compiled on the build platform, so no emulation is needed.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
+ARG TARGETOS
+ARG TARGETARCH
+WORKDIR /go/src/github.com/pomerium/cli
+
+COPY . .
+
+# the cache mounts keep downloaded modules and build output between builds
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    GOOS=$TARGETOS GOARCH=$TARGETARCH make build
+
 FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
 WORKDIR /pomerium
-COPY pomerium-cli /bin/
+COPY --from=build /go/src/github.com/pomerium/cli/bin/pomerium-cli /bin/
 ENTRYPOINT [ "/bin/pomerium-cli" ]

@@ -48,7 +48,7 @@ archives:
       - none*
     format_overrides:
       - goos: windows
-        formats: [ 'zip' ]
+        formats: ["zip"]
 
 checksum:
   disable: true
@@ -83,47 +83,3 @@ nfpms:
       {{- if and (eq .Arm "6") (eq .ConventionalExtension ".deb") }}6{{ end -}}
       {{- if not (eq .Amd64 "v1")}}{{ .Amd64 }}{{ end -}}
       {{- .ConventionalExtension -}}
-
-dockers:
-  - image_templates:
-      - "pomerium/cli:amd64-{{ .Tag }}"
-    dockerfile: Dockerfile.release
-    use: buildx
-    build_flag_templates:
-      - "--pull"
-      # single-platform images, so docker manifest create can combine them
-      - "--provenance=false"
-      - "--sbom=false"
-      - "--platform=linux/amd64"
-      - "--label=org.opencontainers.image.created={{.Date}}"
-      - "--label=org.opencontainers.image.name={{.ProjectName}}"
-      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
-      - "--label=org.opencontainers.image.version={{.Version}}"
-      - "--label=org.opencontainers.image.source={{.GitURL}}"
-      - "--label=repository=http://github.com/pomerium/cli"
-      - "--label=homepage=https://www.pomerium.com"
-
-  - goarch: arm64
-    image_templates:
-      - "pomerium/cli:arm64v8-{{ .Tag }}"
-    dockerfile: Dockerfile.release
-    use: buildx
-    build_flag_templates:
-      - "--pull"
-      # single-platform images, so docker manifest create can combine them
-      - "--provenance=false"
-      - "--sbom=false"
-      - "--platform=linux/arm64"
-      - "--label=org.opencontainers.image.created={{.Date}}"
-      - "--label=org.opencontainers.image.name={{.ProjectName}}"
-      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
-      - "--label=org.opencontainers.image.version={{.Version}}"
-      - "--label=org.opencontainers.image.source={{.GitURL}}"
-      - "--label=repository=http://github.com/pomerium/cli"
-      - "--label=homepage=https://www.pomerium.com"
-
-docker_manifests:
-  - name_template: "pomerium/cli:{{ .Tag }}"
-    image_templates:
-      - pomerium/cli:arm64v8-{{ .Tag }}
-      - pomerium/cli:amd64-{{ .Tag }}

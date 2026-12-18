@@ -186,8 +186,6 @@ jobs:
       issues: read
       pull-requests: read
     runs-on: ubuntu-latest
-    env:
-      DOCKER_CLI_EXPERIMENTAL: "enabled"
     outputs:
       tag: ${{ steps.tagName.outputs.tag }}
       checksums: ${{ steps.checksums.outputs.checksums }}
@@ -203,17 +201,6 @@ jobs:
         with:
           go-version-file: .tool-versions
           cache: false
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - uses: azure/docker-login@15c4aadf093404726ab2ff205b2cdd33fa6d054c # v2
-        with:
-          username: ${{ secrets.DOCKERHUB_USER }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
@@ -265,26 +252,79 @@ jobs:
             cloudsmith push deb pomerium/pomerium/debian/any-version "$pkg"
           done
 
+  docker:
+    permissions:
+      contents: read
+      id-token: write # for cosign keyless signing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # full history and tags so the build can derive its version via git describe
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Login to DockerHub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
       - name: Find latest tag
         id: latestTag
         run: |
           LATEST_TAG=$(git tag | grep -vi 'rc' | sort --version-sort | tail -1)
           echo "tag=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Publish latest tag
-        if: "steps.latestTag.outputs.tag == steps.tagName.outputs.tag"
+      - name: docker meta
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: pomerium/cli
+          flavor: |
+            latest=false
+          tags: |
+            type=raw,value=${{ github.event.release.tag_name }}
+            type=raw,value=latest,enable=${{ steps.latestTag.outputs.tag == github.event.release.tag_name }}
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile.release
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Sign image
         env:
-          TAG: ${{ steps.tagName.outputs.tag }}
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          docker manifest create -a pomerium/cli:latest "pomerium/cli:amd64-$TAG" "pomerium/cli:arm64v8-$TAG"
-          docker manifest push pomerium/cli:latest
+          set -euo pipefail
+          test -n "$DIGEST"
+          cosign sign --yes "pomerium/cli@$DIGEST"
 
   finish:
     permissions:
       contents: write
+      id-token: write # for cosign keyless signing
     runs-on: ubuntu-latest
     needs: [build-darwin, build-windows, goreleaser]
     steps:
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
       - name: Upload checksums
         env:
           GH_REPO: ${{ github.repository }}
@@ -299,7 +339,8 @@ jobs:
             echo "$GORELEASER_CHECKSUMS"
             echo "$DARWIN_CHECKSUMS"
           } >> pomerium-cli_checksums.txt
-          gh release upload --clobber "$VERSION" pomerium-cli_checksums.txt
+          cosign sign-blob --yes --bundle pomerium-cli_checksums.txt.sigstore.json pomerium-cli_checksums.txt
+          gh release upload --clobber "$VERSION" pomerium-cli_checksums.txt pomerium-cli_checksums.txt.sigstore.json
 
       - id: clean_version
         run: |
