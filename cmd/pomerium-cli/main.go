@@ -104,7 +104,7 @@ func addTLSFlags(cmd *cobra.Command) {
 func getTLSConfig() (*tls.Config, error) {
 	cfg := new(tls.Config)
 	if tlsOptions.disableTLSVerification {
-		cfg.InsecureSkipVerify = true
+		cfg.InsecureSkipVerify = true //nolint: gosec
 	}
 	if tlsOptions.caCert != "" || tlsOptions.alternateCAPath != "" {
 		var err error
