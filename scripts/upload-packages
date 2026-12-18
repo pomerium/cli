@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Uploads the pomerium-cli debs and rpms for a version to the public apt and
+# yum repositories in pomerium-public-prd.
+#
+#   ./scripts/upload-packages <dist directory> <package version>
+#
+# A package that is already in the repository is skipped, so a rerun of the
+# release workflow still succeeds.
+set -euo pipefail
+
+dist="${1?"dist directory is required"}"
+version="${2?"package version is required"}"
+project=pomerium-public-prd
+location=us
+
+upload() {
+	local format="$1" repository="$2" source="$3" output
+	echo "uploading $source to $repository"
+	if output=$(gcloud artifacts "$format" upload "$repository" \
+		--project="$project" --location="$location" --source="$source" 2>&1); then
+		echo "$output"
+	elif grep -qiE 'ALREADY_EXISTS|already exists' <<<"$output"; then
+		echo "$source is already in $repository, skipping"
+	else
+		echo "$output" >&2
+		return 1
+	fi
+}
+
+for arch in aarch64 x86_64 armv6hl armv7hl; do
+	upload yum pomerium-yum "$dist/pomerium-cli-${version}-1.${arch}.rpm"
+done
+for arch in amd64 arm64 armhf; do
+	upload apt pomerium-apt "$dist/pomerium-cli_${version}-1_${arch}.deb"
+done
