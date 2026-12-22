@@ -13,9 +13,9 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/google/uuid v1.6.0
 	github.com/martinlindhe/base36 v1.1.1
-	github.com/pomerium/pomerium v0.34.1-0.20261218154939-99fddc37be14
-	github.com/pomerium/pomerium/pkg/grpc/config v0.34.1-0.20261218154939-99fddc37be14
-	github.com/pomerium/pomerium/pkg/grpc/databroker v0.34.1-0.20261218154939-99fddc37be14
+	github.com/pomerium/pomerium v0.34.1-0.20261222133040-f1a2d6fdccf7
+	github.com/pomerium/pomerium/pkg/grpc/config v0.34.1-0.20261222133040-f1a2d6fdccf7
+	github.com/pomerium/pomerium/pkg/grpc/databroker v0.34.1-0.20261222133040-f1a2d6fdccf7
 	github.com/quic-go/quic-go v0.66.0
 	github.com/rs/zerolog v1.35.1
 	github.com/skratchdot/open-golang v0.0.0-20200116055534-eef842397966
@@ -103,7 +103,7 @@ require (
 	github.com/pires/go-proxyproto v0.16.0 // indirect
 	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 // indirect
 	github.com/pomerium/envoy-custom v1.37.0-rc3.0.20261208184405-ab2d74eef7b3 // indirect
-	github.com/pomerium/protoutil v0.0.0-20261120034443-eb64080c8d9c // indirect
+	github.com/pomerium/protoutil v0.0.0-20261218032356-06a6a8900b91 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.74.0 // indirect
