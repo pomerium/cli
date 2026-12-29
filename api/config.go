@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -30,6 +31,26 @@ func newConfig() *config {
 	}
 }
 
+type configBackupProvider interface {
+	BackupCorrupt() (string, error)
+}
+
+func recoverCorruptConfig(ls ConfigProvider, unmarshalErr error) (*config, error) {
+	bp, ok := ls.(configBackupProvider)
+	if !ok {
+		return nil, fmt.Errorf("unmarshal: %w", unmarshalErr)
+	}
+	backupPath, backupErr := bp.BackupCorrupt()
+	if backupErr != nil {
+		log.Warn().Err(unmarshalErr).AnErr("backup_error", backupErr).
+			Msg("corrupted config file could not be backed up; starting with empty config")
+	} else {
+		log.Warn().Err(unmarshalErr).Str("backup", backupPath).
+			Msg("corrupted config file backed up; starting with empty config")
+	}
+	return newConfig(), nil
+}
+
 func loadConfig(ls ConfigProvider) (*config, error) {
 	data, err := ls.Load()
 	if err != nil {
@@ -45,12 +66,12 @@ func loadConfig(ls ConfigProvider) (*config, error) {
 	a := new(anypb.Any)
 	opts := protojson.UnmarshalOptions{DiscardUnknown: true}
 	if err = opts.Unmarshal(data, a); err != nil {
-		return nil, fmt.Errorf("unmarshal: %w", err)
+		return recoverCorruptConfig(ls, err)
 	}
 
 	records := new(pb.Records)
 	if err = anypb.UnmarshalTo(a, records, proto.UnmarshalOptions{}); err != nil {
-		return nil, fmt.Errorf("unmarshal: %w", err)
+		return recoverCorruptConfig(ls, err)
 	}
 
 	for _, r := range records.Records {
